@@ -33,9 +33,11 @@ const DraggablePin: React.FC<{ position: number }> = ({ position }) => (
 interface ScoreAnalyzerProps {
   pinPosition: number;
   onPositionChange: (position: number) => void;
+  onScrubStart: () => void;
+  onScrubEnd: () => void;
 }
 
-export const ScoreAnalyzer: React.FC<ScoreAnalyzerProps> = ({ pinPosition, onPositionChange }) => {
+export const ScoreAnalyzer: React.FC<ScoreAnalyzerProps> = ({ pinPosition, onPositionChange, onScrubStart, onScrubEnd }) => {
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [currentAnalysis, setCurrentAnalysis] = useState<string>('');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -53,6 +55,13 @@ export const ScoreAnalyzer: React.FC<ScoreAnalyzerProps> = ({ pinPosition, onPos
     newPosition = Math.max(0, Math.min(100, newPosition)); // Clamp between 0 and 100
     onPositionChange(newPosition);
   }, [onPositionChange]);
+  
+  const stopDragging = useCallback(() => {
+    if (isDragging) {
+      setIsDragging(false);
+      onScrubEnd();
+    }
+  }, [isDragging, onScrubEnd]);
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (isDragging) {
@@ -60,54 +69,50 @@ export const ScoreAnalyzer: React.FC<ScoreAnalyzerProps> = ({ pinPosition, onPos
     }
   }, [isDragging, handleInteraction]);
 
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-  
   const handleTouchMove = useCallback((e: TouchEvent) => {
     if (isDragging) {
       handleInteraction(e.touches[0].clientX);
     }
   }, [isDragging, handleInteraction]);
 
-  const handleTouchEnd = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-
   useEffect(() => {
     if (isDragging) {
       window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
+      window.addEventListener('mouseup', stopDragging);
       window.addEventListener('touchmove', handleTouchMove);
-      window.addEventListener('touchend', handleTouchEnd);
+      window.addEventListener('touchend', stopDragging);
     } else {
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('mouseup', stopDragging);
       window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchend', stopDragging);
     }
     
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('mouseup', stopDragging);
       window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchend', stopDragging);
     };
-  }, [isDragging, handleMouseMove, handleMouseUp, handleTouchMove, handleTouchEnd]);
+  }, [isDragging, handleMouseMove, stopDragging, handleTouchMove]);
 
   useEffect(() => {
     setCurrentAnalysis(getAnalysisForPosition(pinPosition));
   }, [pinPosition]);
   
+  const startDragging = useCallback((clientX: number) => {
+    onScrubStart();
+    setIsDragging(true);
+    handleInteraction(clientX);
+  }, [handleInteraction, onScrubStart]);
+
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
-    setIsDragging(true);
-    handleInteraction(e.clientX);
+    startDragging(e.clientX);
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    setIsDragging(true);
-    handleInteraction(e.touches[0].clientX);
+    startDragging(e.touches[0].clientX);
   };
 
 
