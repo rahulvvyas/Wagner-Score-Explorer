@@ -1,0 +1,5 @@
+{
+  "name": "Copy of Wagner Score Explorer",
+  "description": "An interactive web application that provides a detailed analysis of an excerpt from Richard Wagner's 'Ride of the Valkyries'. Users can drag a pin across the musical score to reveal contextual explanations of the composition at that specific moment.",
+  "requestFramePermissions": []
+}
